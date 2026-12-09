@@ -1,0 +1,364 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'nicetj87@gmail.com'
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'phone', 'region', 'apartmentName', 'apartmentSize', 'role', 'privacyAgreed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'name', 'phone', 'region', 'apartmentName', 'apartmentSize', 'role', 'privacyAgreed', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid.size() <= 128
+        && data.email is string && data.email.size() <= 160
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.phone is string && data.phone.size() <= 30
+        && data.region is string && data.region.size() <= 100
+        && data.apartmentName is string && data.apartmentName.size() <= 120
+        && data.apartmentSize is string && data.apartmentSize.size() <= 40
+        && data.role == 'user'
+        && data.privacyAgreed is bool && data.privacyAgreed == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedAt'])
+        && data.uid is string && data.uid == userId && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidImageArray(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 1000));
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['title', 'category', 'region', 'apartmentName', 'areaSize', 'scope', 'description', 'coverImage', 'beforeImages', 'afterImages', 'galleryImages', 'isVisible', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'category', 'region', 'apartmentName', 'areaSize', 'scope', 'description', 'coverImage', 'beforeImages', 'afterImages', 'galleryImages', 'isVisible', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.category is string && data.category in ['전체 리모델링', '거실 인테리어', '주방 인테리어', '침실 인테리어', '욕실 인테리어', '현관 및 수납 인테리어']
+        && data.region is string && data.region.size() >= 1 && data.region.size() <= 100
+        && data.apartmentName is string && data.apartmentName.size() <= 120
+        && data.areaSize is string && data.areaSize.size() >= 1 && data.areaSize.size() <= 40
+        && data.scope is string && data.scope.size() >= 1 && data.scope.size() <= 300
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 4000
+        && data.coverImage is string && data.coverImage.size() >= 1 && data.coverImage.size() <= 1000
+        && isValidImageArray(data.beforeImages, 10)
+        && isValidImageArray(data.afterImages, 10)
+        && isValidImageArray(data.galleryImages, 20)
+        && data.isVisible is bool
+        && data.sortOrder is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReservation(data) {
+      return data.keys().hasAll(['reservationCode', 'userId', 'isGuest', 'slotId', 'lookupHash', 'name', 'phone', 'email', 'date', 'time', 'region', 'apartmentName', 'apartmentSize', 'consultType', 'notes', 'status', 'adminMemo', 'consentAgreed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['reservationCode', 'userId', 'isGuest', 'slotId', 'lookupHash', 'name', 'phone', 'email', 'date', 'time', 'region', 'apartmentName', 'apartmentSize', 'consultType', 'notes', 'status', 'adminMemo', 'consentAgreed', 'createdAt', 'updatedAt'])
+        && data.reservationCode is string && data.reservationCode.size() >= 10 && data.reservationCode.size() <= 32 && data.reservationCode.matches('^RENO-[0-9]{6}-[0-9]{4}$')
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.isGuest is bool
+        && data.slotId is string && data.slotId.size() >= 15 && data.slotId.size() <= 16 && data.slotId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}$')
+        && data.lookupHash is string && data.lookupHash.size() == 64 && data.lookupHash.matches('^[a-f0-9]{64}$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 30
+        && data.email is string && data.email.size() <= 160
+        && data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.time is string && data.time.size() == 5 && data.time.matches('^[0-9]{2}:[0-9]{2}$')
+        && data.region is string && data.region.size() >= 1 && data.region.size() <= 100
+        && data.apartmentName is string && data.apartmentName.size() <= 120
+        && data.apartmentSize is string && data.apartmentSize.size() <= 40
+        && data.consultType is string && data.consultType in ['아파트 전체 리모델링', '부분 인테리어', '주방 인테리어', '욕실 인테리어', '기타 상담']
+        && data.notes is string && data.notes.size() <= 2000
+        && data.status is string && data.status in ['예약 대기', '예약 확정', '예약 취소', '예약 변경 요청']
+        && data.adminMemo is string && data.adminMemo.size() <= 2000
+        && data.consentAgreed is bool && data.consentAgreed == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSlot(data) {
+      return data.keys().hasAll(['date', 'time', 'reservationId', 'status', 'createdAt'])
+        && data.keys().hasOnly(['date', 'time', 'reservationId', 'status', 'createdAt'])
+        && data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.time is string && data.time.size() == 5 && data.time.matches('^[0-9]{2}:[0-9]{2}$')
+        && data.reservationId is string && isValidId(data.reservationId)
+        && data.status is string && data.status in ['예약 대기', '예약 확정']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGuestStatus(data) {
+      return data.keys().hasAll(['reservationCode', 'maskedName', 'date', 'time', 'consultType', 'region', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['reservationCode', 'maskedName', 'date', 'time', 'consultType', 'region', 'status', 'updatedAt'])
+        && data.reservationCode is string && data.reservationCode.size() >= 10 && data.reservationCode.size() <= 32 && data.reservationCode.matches('^RENO-[0-9]{6}-[0-9]{4}$')
+        && data.maskedName is string && data.maskedName.size() >= 1 && data.maskedName.size() <= 80
+        && data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.time is string && data.time.size() == 5 && data.time.matches('^[0-9]{2}:[0-9]{2}$')
+        && data.consultType is string && data.consultType.size() >= 1 && data.consultType.size() <= 60
+        && data.region is string && data.region.size() >= 1 && data.region.size() <= 100
+        && data.status is string && data.status in ['예약 대기', '예약 확정', '예약 취소', '예약 변경 요청']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGuestRequest(data) {
+      return data.keys().hasAll(['reservationCode', 'lookupHash', 'requestType', 'reason', 'processed', 'createdAt'])
+        && data.keys().hasOnly(['reservationCode', 'lookupHash', 'requestType', 'reason', 'processed', 'createdAt'])
+        && data.reservationCode is string && data.reservationCode.size() >= 10 && data.reservationCode.size() <= 32 && data.reservationCode.matches('^RENO-[0-9]{6}-[0-9]{4}$')
+        && data.lookupHash is string && data.lookupHash.size() == 64 && data.lookupHash.matches('^[a-f0-9]{64}$')
+        && data.requestType is string && data.requestType in ['예약 취소', '예약 변경 요청']
+        && data.reason is string && data.reason.size() <= 500
+        && data.processed is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['companyName', 'brandEn', 'logoUrl', 'heroImageUrl', 'heroTitle', 'heroSubtitle', 'heroPrimaryCta', 'heroSecondaryCta', 'aboutTitle', 'aboutDescription', 'aboutImageUrl', 'phone', 'email', 'address', 'serviceArea', 'naverBlogUrl', 'instagramUrl', 'youtubeUrl', 'privacyPolicy', 'termsOfService', 'updatedAt'])
+        && data.keys().hasOnly(['companyName', 'brandEn', 'logoUrl', 'heroImageUrl', 'heroTitle', 'heroSubtitle', 'heroPrimaryCta', 'heroSecondaryCta', 'aboutTitle', 'aboutDescription', 'aboutImageUrl', 'phone', 'email', 'address', 'serviceArea', 'naverBlogUrl', 'instagramUrl', 'youtubeUrl', 'privacyPolicy', 'termsOfService', 'updatedAt'])
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120
+        && data.brandEn is string && data.brandEn.size() >= 1 && data.brandEn.size() <= 80
+        && data.logoUrl is string && data.logoUrl.size() <= 1000
+        && data.heroImageUrl is string && data.heroImageUrl.size() >= 1 && data.heroImageUrl.size() <= 1000
+        && data.heroTitle is string && data.heroTitle.size() >= 1 && data.heroTitle.size() <= 200
+        && data.heroSubtitle is string && data.heroSubtitle.size() >= 1 && data.heroSubtitle.size() <= 400
+        && data.heroPrimaryCta is string && data.heroPrimaryCta.size() >= 1 && data.heroPrimaryCta.size() <= 80
+        && data.heroSecondaryCta is string && data.heroSecondaryCta.size() >= 1 && data.heroSecondaryCta.size() <= 80
+        && data.aboutTitle is string && data.aboutTitle.size() >= 1 && data.aboutTitle.size() <= 200
+        && data.aboutDescription is string && data.aboutDescription.size() >= 1 && data.aboutDescription.size() <= 2000
+        && data.aboutImageUrl is string && data.aboutImageUrl.size() >= 1 && data.aboutImageUrl.size() <= 1000
+        && data.phone is string && data.phone.size() <= 40
+        && data.email is string && data.email.size() <= 160
+        && data.address is string && data.address.size() <= 300
+        && data.serviceArea is string && data.serviceArea.size() >= 1 && data.serviceArea.size() <= 120
+        && data.naverBlogUrl is string && data.naverBlogUrl.size() <= 500
+        && data.instagramUrl is string && data.instagramUrl.size() <= 500
+        && data.youtubeUrl is string && data.youtubeUrl.size() <= 500
+        && data.privacyPolicy is string && data.privacyPolicy.size() <= 15000
+        && data.termsOfService is string && data.termsOfService.size() <= 15000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessHours(data) {
+      return data.keys().hasAll(['availableDays', 'startTime', 'endTime', 'intervalMinutes', 'holidays', 'updatedAt'])
+        && data.keys().hasOnly(['availableDays', 'startTime', 'endTime', 'intervalMinutes', 'holidays', 'updatedAt'])
+        && data.availableDays is list && data.availableDays.size() <= 7
+        && (data.availableDays.size() == 0 || (data.availableDays[0] is number && data.availableDays[0] >= 0 && data.availableDays[0] <= 6))
+        && data.startTime is string && data.startTime.size() == 5 && data.startTime.matches('^[0-9]{2}:[0-9]{2}$')
+        && data.endTime is string && data.endTime.size() == 5 && data.endTime.matches('^[0-9]{2}:[0-9]{2}$')
+        && data.intervalMinutes is number && data.intervalMinutes in [30, 60]
+        && data.holidays is list && data.holidays.size() <= 100
+        && (data.holidays.size() == 0 || (data.holidays[0] is string && data.holidays[0].size() == 10))
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && existing().uid == request.auth.uid);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'region', 'apartmentName', 'apartmentSize', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isAdmin()
+        && isValidAdminMember(incoming(), userId)
+        && incoming().grantedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().isVisible == true || isAdmin());
+      allow list: if existing().isVisible == true || isAdmin();
+      allow create: if isValidId(projectId)
+        && isAdmin()
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId)
+        && isAdmin()
+        && isValidProject(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'region', 'apartmentName', 'areaSize', 'scope', 'description', 'coverImage', 'beforeImages', 'afterImages', 'galleryImages', 'isVisible', 'sortOrder', 'updatedAt']);
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    match /reservations/{reservationId} {
+      allow get: if isValidId(reservationId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid);
+      allow create: if isValidId(reservationId)
+        && isValidReservation(incoming())
+        && incoming().status == '예약 대기'
+        && incoming().adminMemo == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isVerifiedUser() && incoming().userId == request.auth.uid && incoming().isGuest == false) ||
+          (!isSignedIn() && incoming().userId == 'guest' && incoming().isGuest == true)
+        )
+        && existsAfter(/databases/$(database)/documents/reservation_slots/$(incoming().slotId))
+        && existsAfter(/databases/$(database)/documents/guest_status/$(incoming().lookupHash));
+      allow update: if isValidId(reservationId)
+        && isVerifiedUser()
+        && isValidReservation(incoming())
+        && incoming().reservationCode == existing().reservationCode
+        && incoming().userId == existing().userId
+        && incoming().isGuest == existing().isGuest
+        && incoming().lookupHash == existing().lookupHash
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'time', 'slotId', 'status', 'adminMemo', 'updatedAt'])) ||
+          (existing().userId == request.auth.uid
+            && existing().status in ['예약 대기', '예약 확정']
+            && incoming().status in ['예약 취소', '예약 변경 요청']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']))
+        );
+      allow delete: if isValidId(reservationId) && isAdmin();
+    }
+
+    match /reservation_slots/{slotId} {
+      allow get: if isValidId(slotId);
+      allow list: if existing().status in ['예약 대기', '예약 확정'];
+      allow create: if isValidId(slotId)
+        && isValidSlot(incoming())
+        && incoming().status == '예약 대기'
+        && incoming().createdAt == request.time
+        && !exists(/databases/$(database)/documents/reservation_slots/$(slotId))
+        && existsAfter(/databases/$(database)/documents/reservations/$(incoming().reservationId));
+      allow update: if isValidId(slotId)
+        && isAdmin()
+        && isValidSlot(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reservationId']);
+      allow delete: if isValidId(slotId) && isAdmin();
+    }
+
+    match /guest_status/{lookupHash} {
+      allow get: if isValidId(lookupHash);
+      allow list: if false;
+      allow create: if isValidId(lookupHash)
+        && isValidGuestStatus(incoming())
+        && incoming().status == '예약 대기'
+        && incoming().updatedAt == request.time
+        && !exists(/databases/$(database)/documents/guest_status/$(lookupHash));
+      allow update: if isValidId(lookupHash)
+        && isAdmin()
+        && isValidGuestStatus(incoming())
+        && incoming().reservationCode == existing().reservationCode
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'time', 'status', 'updatedAt']);
+      allow delete: if isValidId(lookupHash) && isAdmin();
+    }
+
+    match /guest_requests/{requestId} {
+      allow get: if isValidId(requestId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(requestId)
+        && isValidGuestRequest(incoming())
+        && incoming().processed == false
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/guest_status/$(incoming().lookupHash))
+        && get(/databases/$(database)/documents/guest_status/$(incoming().lookupHash)).data.reservationCode == incoming().reservationCode;
+      allow update: if isValidId(requestId)
+        && isAdmin()
+        && isValidGuestRequest(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['processed']);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if false;
+      allow create: if isValidId(settingId)
+        && settingId == 'main'
+        && isAdmin()
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId)
+        && settingId == 'main'
+        && isAdmin()
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['companyName', 'brandEn', 'logoUrl', 'heroImageUrl', 'heroTitle', 'heroSubtitle', 'heroPrimaryCta', 'heroSecondaryCta', 'aboutTitle', 'aboutDescription', 'aboutImageUrl', 'phone', 'email', 'address', 'serviceArea', 'naverBlogUrl', 'instagramUrl', 'youtubeUrl', 'privacyPolicy', 'termsOfService', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /business_hours/{hoursId} {
+      allow get: if isValidId(hoursId) && hoursId == 'main';
+      allow list: if false;
+      allow create: if isValidId(hoursId)
+        && hoursId == 'main'
+        && isAdmin()
+        && isValidBusinessHours(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(hoursId)
+        && hoursId == 'main'
+        && isAdmin()
+        && isValidBusinessHours(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['availableDays', 'startTime', 'endTime', 'intervalMinutes', 'holidays', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

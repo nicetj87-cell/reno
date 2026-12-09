@@ -1,0 +1,450 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered member profile with PII protected by owner/admin access rules.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "region": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "apartmentName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "apartmentSize": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user"]
+        },
+        "privacyAgreed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "name", "phone", "role", "privacyAgreed", "createdAt", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Admin role grant document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "InteriorProject": {
+      "title": "InteriorProject",
+      "description": "Apartment interior design portfolio project.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["전체 리모델링", "거실 인테리어", "주방 인테리어", "침실 인테리어", "욕실 인테리어", "현관 및 수납 인테리어"]
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "apartmentName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "areaSize": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "coverImage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "beforeImages": {
+          "type": "array",
+          "description": "Up to 10 before-renovation image URLs."
+        },
+        "afterImages": {
+          "type": "array",
+          "description": "Up to 10 after-renovation image URLs."
+        },
+        "galleryImages": {
+          "type": "array",
+          "description": "Up to 20 additional gallery image URLs."
+        },
+        "isVisible": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "category", "region", "areaSize", "scope", "description", "coverImage", "beforeImages", "afterImages", "galleryImages", "isVisible", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Interior consultation reservation (member or guest).",
+      "type": "object",
+      "properties": {
+        "reservationCode": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 32,
+          "pattern": "^RENO-[0-9]{6}-[0-9]{4}$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isGuest": {
+          "type": "boolean"
+        },
+        "slotId": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 16,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}$"
+        },
+        "lookupHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 30
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "time": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "apartmentName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "apartmentSize": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "consultType": {
+          "type": "string",
+          "enum": ["아파트 전체 리모델링", "부분 인테리어", "주방 인테리어", "욕실 인테리어", "기타 상담"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["예약 대기", "예약 확정", "예약 취소", "예약 변경 요청"]
+        },
+        "adminMemo": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "consentAgreed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["reservationCode", "userId", "isGuest", "slotId", "lookupHash", "name", "phone", "email", "date", "time", "region", "apartmentName", "apartmentSize", "consultType", "notes", "status", "adminMemo", "consentAgreed", "createdAt", "updatedAt"]
+    },
+    "ReservationSlot": {
+      "title": "ReservationSlot",
+      "description": "PII-free slot lock document to prevent double bookings.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "time": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "reservationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["예약 대기", "예약 확정"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["date", "time", "reservationId", "status", "createdAt"]
+    },
+    "GuestStatus": {
+      "title": "GuestStatus",
+      "description": "Non-PII lookup status document keyed by SHA-256 hash of reservationCode and normalized phone.",
+      "type": "object",
+      "properties": {
+        "reservationCode": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 32,
+          "pattern": "^RENO-[0-9]{6}-[0-9]{4}$"
+        },
+        "maskedName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "time": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "consultType": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "region": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["예약 대기", "예약 확정", "예약 취소", "예약 변경 요청"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["reservationCode", "maskedName", "date", "time", "consultType", "region", "status", "updatedAt"]
+    },
+    "GuestRequest": {
+      "title": "GuestRequest",
+      "description": "Cancellation or reschedule request submitted by a guest with verified reservationCode and lookupHash.",
+      "type": "object",
+      "properties": {
+        "reservationCode": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 32,
+          "pattern": "^RENO-[0-9]{6}-[0-9]{4}$"
+        },
+        "lookupHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "requestType": {
+          "type": "string",
+          "enum": ["예약 취소", "예약 변경 요청"]
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "processed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["reservationCode", "lookupHash", "requestType", "reason", "processed", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Homepage copy, media assets, SNS URLs, and company legal/contact settings.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "brandEn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "heroImageUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "heroTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "heroSubtitle": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "heroPrimaryCta": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "heroSecondaryCta": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "aboutTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "aboutDescription": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "aboutImageUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 300 },
+        "serviceArea": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "naverBlogUrl": { "type": "string", "maxLength": 500 },
+        "instagramUrl": { "type": "string", "maxLength": 500 },
+        "youtubeUrl": { "type": "string", "maxLength": 500 },
+        "privacyPolicy": { "type": "string", "maxLength": 15000 },
+        "termsOfService": { "type": "string", "maxLength": 15000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyName", "brandEn", "logoUrl", "heroImageUrl", "heroTitle", "heroSubtitle", "heroPrimaryCta", "heroSecondaryCta", "aboutTitle", "aboutDescription", "aboutImageUrl", "phone", "email", "address", "serviceArea", "naverBlogUrl", "instagramUrl", "youtubeUrl", "privacyPolicy", "termsOfService", "updatedAt"]
+    },
+    "BusinessHours": {
+      "title": "BusinessHours",
+      "description": "Consultation booking days, hours, intervals, and holidays.",
+      "type": "object",
+      "properties": {
+        "availableDays": { "type": "array" },
+        "startTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^[0-9]{2}:[0-9]{2}$" },
+        "endTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^[0-9]{2}:[0-9]{2}$" },
+        "intervalMinutes": { "type": "number" },
+        "holidays": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["availableDays", "startTime", "endTime", "intervalMinutes", "holidays", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Registered member profile records."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Admin role grant records."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/InteriorProject" },
+      "description": "Apartment interior design case studies."
+    },
+    "/reservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Customer consultation reservation records."
+    },
+    "/reservation_slots/{slotId}": {
+      "schema": { "$ref": "#/entities/ReservationSlot" },
+      "description": "Slot availability lock documents keyed by YYYY-MM-DD_HHMM."
+    },
+    "/guest_status/{lookupHash}": {
+      "schema": { "$ref": "#/entities/GuestStatus" },
+      "description": "Masked guest reservation status keyed by SHA-256 lookup hash."
+    },
+    "/guest_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/GuestRequest" },
+      "description": "Guest cancellation or reschedule request queue."
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Dynamic homepage content, branding, SNS, and company info."
+    },
+    "/business_hours/{hoursId}": {
+      "schema": { "$ref": "#/entities/BusinessHours" },
+      "description": "Consultation booking schedule configuration."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "RENO INTERIOR | 레노 인테리어",
+  "description": "대구 및 경북 아파트 인테리어·리모델링 전문 스튜디오 RENO INTERIOR. 공간을 바꾸는 일, 삶을 바꾸는 시작.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
